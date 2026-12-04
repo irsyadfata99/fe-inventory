@@ -18,6 +18,9 @@ const selectCls =
 function toForm(m: MachineDetail) {
   return {
     assetTag: m.assetTag ?? "",
+    avicaId: m.avicaId ?? "",
+    avicaPassword: "", // kosong = tidak diubah
+    clearAvicaPassword: false,
     location: m.location ?? "",
     brand: m.brand ?? "",
     model: m.model ?? "",
@@ -61,6 +64,8 @@ export function EditDeviceForm({
         body: {
           ...(f.assetTag.trim() ? { assetTag: f.assetTag.trim() } : {}),
           location: nul(f.location),
+          avicaId: nul(f.avicaId),
+          ...(f.clearAvicaPassword ? { avicaPassword: null } : f.avicaPassword ? { avicaPassword: f.avicaPassword } : {}),
           brand: nul(f.brand),
           model: nul(f.model),
           serialNumber: nul(f.serialNumber),
@@ -71,10 +76,7 @@ export function EditDeviceForm({
             hostname: f.hostname.trim(),
             type: f.type,
             ipAddress: nul(f.ipAddress),
-            macAddresses: f.macAddresses
-              .split(/[\s,;]+/)
-              .map((m) => m.trim())
-              .filter(Boolean),
+            macAddresses: f.macAddresses.split(/[\s,;]+/).map((m) => m.trim()).filter(Boolean),
           }),
         },
       }),
@@ -97,11 +99,7 @@ export function EditDeviceForm({
     onError: (e) => toast.error(e.message),
   });
 
-  const text = (
-    key: keyof ReturnType<typeof toForm>,
-    label: string,
-    placeholder?: string,
-  ) => (
+  const text = (key: keyof ReturnType<typeof toForm>, label: string, placeholder?: string) => (
     <div className="space-y-1.5">
       <Label htmlFor={`e-${key}`}>{label}</Label>
       <Input
@@ -115,16 +113,11 @@ export function EditDeviceForm({
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent
-        side="right"
-        className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
-      >
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
         <div className="border-b border-border px-5 py-4">
           <SheetTitle>Edit {machine.hostname}</SheetTitle>
           {!manual && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Name, type, IP, OS and MAC are reported by the agent.
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Name, type, IP, OS and MAC are reported by the agent.</p>
           )}
         </div>
 
@@ -141,13 +134,7 @@ export function EditDeviceForm({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>Type</Label>
-                  <select
-                    value={f.type}
-                    onChange={(e) =>
-                      setF({ ...f, type: e.target.value as DeviceType })
-                    }
-                    className={selectCls}
-                  >
+                  <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as DeviceType })} className={selectCls}>
                     {Object.entries(TYPE_LABEL).map(([k, v]) => (
                       <option key={k} value={k}>
                         {v}
@@ -171,21 +158,42 @@ export function EditDeviceForm({
           </div>
           {text("serialNumber", "Serial number")}
 
+          <div className="space-y-3 rounded-lg border border-border p-3">
+            <div className="text-sm font-medium">Remote (Avica)</div>
+            {text("avicaId", "Avica ID", "e.g. 123 456 789")}
+            <div className="space-y-1.5">
+              <Label htmlFor="e-avicaPassword">Avica password</Label>
+              <Input
+                id="e-avicaPassword"
+                type="password"
+                autoComplete="new-password"
+                value={f.avicaPassword}
+                disabled={f.clearAvicaPassword}
+                placeholder={machine.hasAvicaPassword ? "Leave blank to keep current" : "Not set"}
+                onChange={(e) => setF({ ...f, avicaPassword: e.target.value })}
+              />
+              {machine.hasAvicaPassword && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={f.clearAvicaPassword}
+                    onChange={(e) => setF({ ...f, clearAvicaPassword: e.target.checked, avicaPassword: "" })}
+                  />
+                  Remove saved password
+                </label>
+              )}
+              <p className="text-[11px] text-muted-foreground">Stored encrypted. Every time it is shown, it is recorded in the audit log.</p>
+            </div>
+          </div>
+
           <div className="space-y-2 rounded-lg border border-border p-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={f.isShared}
-                onChange={(e) => setF({ ...f, isShared: e.target.checked })}
-              />
+              <input type="checkbox" checked={f.isShared} onChange={(e) => setF({ ...f, isShared: e.target.checked })} />
               Shared device (used by many people)
             </label>
-            {f.isShared &&
-              text("sharedLabel", "Shared label", "e.g. Render Room PC 2")}
+            {f.isShared && text("sharedLabel", "Shared label", "e.g. Render Room PC 2")}
             {f.isShared && machine.assignments.some((a) => !a.endedAt) && (
-              <p className="text-[11px] text-status-idle">
-                Saving will end the current employee assignment.
-              </p>
+              <p className="text-[11px] text-status-idle">Saving will end the current employee assignment.</p>
             )}
           </div>
 
@@ -209,9 +217,7 @@ export function EditDeviceForm({
               className="text-destructive"
               disabled={remove.isPending}
               onClick={() =>
-                window.confirm(
-                  `Delete ${machine.hostname}? Its components and history are removed too.`,
-                ) && remove.mutate()
+                window.confirm(`Delete ${machine.hostname}? Its components and history are removed too.`) && remove.mutate()
               }
             >
               Delete device
@@ -221,10 +227,7 @@ export function EditDeviceForm({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            onClick={() => save.mutate()}
-            disabled={save.isPending || (f.isShared && !f.sharedLabel.trim())}
-          >
+          <Button onClick={() => save.mutate()} disabled={save.isPending || (f.isShared && !f.sharedLabel.trim())}>
             {save.isPending && <Loader2 className="size-4 animate-spin" />}
             Save
           </Button>

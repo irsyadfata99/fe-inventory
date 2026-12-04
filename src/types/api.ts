@@ -1,14 +1,7 @@
 /** Tipe data dari backend inventory */
 
 export type Role = "SUPERADMIN" | "ADMIN" | "SPV" | "IT_SUPPORT";
-export type DeviceType =
-  | "PC"
-  | "LAPTOP"
-  | "SERVER"
-  | "NETWORK"
-  | "NAS"
-  | "PRINTER"
-  | "OTHER";
+export type DeviceType = "PC" | "LAPTOP" | "SERVER" | "NETWORK" | "NAS" | "PRINTER" | "OTHER";
 export type MachineSource = "AGENT" | "EXPORT" | "MANUAL";
 export type MachineStatus = "ONLINE" | "IDLE" | "OFFLINE";
 export type DisplayStatus = MachineStatus | "STANDALONE";
@@ -47,6 +40,8 @@ export interface MachineListItem {
   hostname: string;
   assetTag: string | null;
   publicToken: string | null;
+  avicaId: string | null;
+  hasAvicaPassword: boolean;
   type: DeviceType;
   source: MachineSource;
   brand: string | null;
@@ -82,21 +77,13 @@ export interface Component {
   notes: string | null;
 }
 
-export interface MachineDetail extends Omit<
-  MachineListItem,
-  "employee" | "metric" | "specs"
-> {
+export interface MachineDetail extends Omit<MachineListItem, "employee" | "metric" | "specs"> {
   serialNumber: string | null;
   notes: string | null;
   agentId: string | null;
   createdAt: string;
   updatedAt: string;
-  interfaces: {
-    id: string;
-    macAddress: string;
-    name: string | null;
-    ipAddress: string | null;
-  }[];
+  interfaces: { id: string; macAddress: string; name: string | null; ipAddress: string | null }[];
   components: Component[];
   assignments: {
     id: string;
@@ -105,13 +92,7 @@ export interface MachineDetail extends Omit<
     employee: { id: string; name: string; email: string | null };
     assignedBy: { id: string; name: string } | null;
   }[];
-  networkDevices: {
-    id: string;
-    macAddress: string;
-    ipAddress: string;
-    hostname: string | null;
-    lastSeenAt: string;
-  }[];
+  networkDevices: { id: string; macAddress: string; ipAddress: string; hostname: string | null; lastSeenAt: string }[];
 }
 
 export interface EmployeeListItem {
@@ -127,11 +108,6 @@ export interface EmployeeListItem {
   assignments: {
     id: string;
     startedAt: string;
-    machine: {
-      id: string;
-      hostname: string;
-      ipAddress: string | null;
-      status: MachineStatus;
-    };
+    machine: { id: string; hostname: string; ipAddress: string | null; status: MachineStatus; avicaId: string | null };
   }[];
 }

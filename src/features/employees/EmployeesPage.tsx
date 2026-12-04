@@ -3,14 +3,7 @@ import { Link } from "react-router";
 import { Download, Loader2, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadUrl } from "@/lib/api";
 import { can } from "@/lib/roles";
 import { dateOnly } from "@/lib/format";
@@ -20,6 +13,7 @@ import { useMe } from "@/features/auth/api";
 import { useMaster } from "@/features/master/api";
 import { useEmployees } from "./api";
 import { EmployeeForm } from "./EmployeeForm";
+import { AvicaAccess } from "@/features/machines/AvicaAccess";
 
 const selectCls =
   "h-9 rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -42,12 +36,7 @@ export function EmployeesPage() {
       if (!showInactive && !e.isActive) return false;
       if (dept && !e.departments.some((d) => d.id === dept)) return false;
       if (!q) return true;
-      return [
-        e.name,
-        e.email,
-        e.position?.name,
-        e.assignments[0]?.machine.hostname,
-      ].some((v) => v?.toLowerCase().includes(q));
+      return [e.name, e.email, e.position?.name, e.assignments[0]?.machine.hostname].some((v) => v?.toLowerCase().includes(q));
     });
   }, [data, search, dept, showInactive]);
 
@@ -64,14 +53,7 @@ export function EmployeesPage() {
           <p className="text-sm text-muted-foreground">Who uses which device</p>
         </div>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={() =>
-              downloadUrl("/export/employees", {
-                isActive: showInactive ? undefined : true,
-              })
-            }
-          >
+          <Button variant="outline" onClick={() => downloadUrl("/export/employees", { isActive: showInactive ? undefined : true })}>
             <Download className="size-4" /> Export
           </Button>
           {canWrite && (
@@ -85,18 +67,9 @@ export function EmployeesPage() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, email, device..."
-            className="pl-9"
-          />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, device..." className="pl-9" />
         </div>
-        <select
-          value={dept}
-          onChange={(e) => setDept(e.target.value)}
-          className={selectCls}
-        >
+        <select value={dept} onChange={(e) => setDept(e.target.value)} className={selectCls}>
           <option value="">All departments</option>
           {departments.data?.map((d) => (
             <option key={d.id} value={d.id}>
@@ -105,11 +78,7 @@ export function EmployeesPage() {
           ))}
         </select>
         <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={showInactive}
-            onChange={(e) => setShowInactive(e.target.checked)}
-          />
+          <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
           Show inactive
         </label>
       </div>
@@ -130,16 +99,14 @@ export function EmployeesPage() {
                   <TableHead className="text-xs">Level</TableHead>
                   <TableHead className="text-xs">Departments</TableHead>
                   <TableHead className="text-xs">Device</TableHead>
+                  <TableHead className="text-xs">Avica</TableHead>
                   <TableHead className="text-xs">Joined</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.length === 0 ? (
                   <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="h-24 text-center text-sm text-muted-foreground"
-                    >
+                    <TableCell colSpan={8} className="h-24 text-center text-sm text-muted-foreground">
                       No employees found
                     </TableCell>
                   </TableRow>
@@ -150,33 +117,19 @@ export function EmployeesPage() {
                       <TableRow
                         key={e.id}
                         onClick={canWrite ? () => open(e) : undefined}
-                        className={cn(
-                          canWrite && "cursor-pointer",
-                          !e.isActive && "opacity-50",
-                        )}
+                        className={cn(canWrite && "cursor-pointer", !e.isActive && "opacity-50")}
                       >
                         <TableCell>
                           <div className="font-medium">{e.name}</div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {e.email ?? "No email"}
-                          </div>
+                          <div className="text-[11px] text-muted-foreground">{e.email ?? "No email"}</div>
                         </TableCell>
-                        <TableCell className="text-sm">
-                          {e.group?.name ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {e.position?.name ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {e.level?.name ?? "—"}
-                        </TableCell>
+                        <TableCell className="text-sm">{e.group?.name ?? "—"}</TableCell>
+                        <TableCell className="text-sm">{e.position?.name ?? "—"}</TableCell>
+                        <TableCell className="text-sm">{e.level?.name ?? "—"}</TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-1">
                             {e.departments.map((d) => (
-                              <span
-                                key={d.id}
-                                className="rounded bg-secondary px-1.5 py-0.5 text-[11px] text-secondary-foreground"
-                              >
+                              <span key={d.id} className="rounded bg-secondary px-1.5 py-0.5 text-[11px] text-secondary-foreground">
                                 {d.name}
                               </span>
                             ))}
@@ -184,21 +137,17 @@ export function EmployeesPage() {
                         </TableCell>
                         <TableCell onClick={(ev) => ev.stopPropagation()}>
                           {device ? (
-                            <Link
-                              to={`/devices/${device.id}`}
-                              className="text-sm text-primary hover:underline"
-                            >
+                            <Link to={`/devices/${device.id}`} className="text-sm text-primary hover:underline">
                               {device.hostname}
                             </Link>
                           ) : (
-                            <span className="text-sm text-muted-foreground">
-                              —
-                            </span>
+                            <span className="text-sm text-muted-foreground">—</span>
                           )}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {dateOnly(e.joinDate)}
+                        <TableCell>
+                          {device ? <AvicaAccess machineId={device.id} avicaId={device.avicaId} compact /> : <span className="text-muted-foreground">—</span>}
                         </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{dateOnly(e.joinDate)}</TableCell>
                       </TableRow>
                     );
                   })
@@ -212,11 +161,7 @@ export function EmployeesPage() {
         {rows.length} employees{canWrite && " · click a row to edit"}
       </p>
 
-      <EmployeeForm
-        open={formOpen}
-        employee={editing}
-        onClose={() => setFormOpen(false)}
-      />
+      <EmployeeForm open={formOpen} employee={editing} onClose={() => setFormOpen(false)} />
     </div>
   );
 }
